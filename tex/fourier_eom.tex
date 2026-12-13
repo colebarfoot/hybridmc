@@ -1,0 +1,172 @@
+\documentclass[11pt]{article}
+
+% ---------- page & fonts ----------
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+
+% ---------- maths ----------
+\usepackage{amsmath}      
+\usepackage{amssymb}      
+\usepackage{mathtools}    
+\usepackage{amsthm}       
+\usepackage{nicematrix}   
+
+% ---------- misc ----------
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+% ---------- number sets ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\Z}{\mathbb{Z}}
+
+% ---------- vectors & matrices ----------
+\newcommand{\mat}[1]{\mathsf{#1}}         
+\newcommand{\T}{^{\mathsf{T}}}            
+\newcommand{\dagg}{^{\dagger}}           
+\newcommand{\one}{\mathbb{1}}           
+\newcommand{\inner}[2]{\left\langle #1,\, #2 \right\rangle}
+\newcommand{\abs}[1]{\left\lvert #1 \right\rvert}
+\newcommand{\norm}[1]{\left\lVert #1 \right\rVert}
+\newcommand{\hatmat}[1]{\widehat{#1}}    
+
+% ---------- operators ----------
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\Ad}{Ad}
+\DeclareMathOperator{\ad}{ad}
+\DeclareMathOperator{\spn}{span}
+\DeclareMathOperator{\rank}{rank}
+
+% ---------- groups & algebras ----------
+\newcommand{\SO}[1]{\mathrm{SO}(#1)}
+\newcommand{\SU}[1]{\mathrm{SU}(#1)}
+\newcommand{\Orth}[1]{\mathrm{O}(#1)}
+\newcommand{\GL}[1]{\mathrm{GL}(#1)}
+\newcommand{\so}[1]{\mathfrak{so}(#1)}
+\newcommand{\su}[1]{\mathfrak{su}(#1)}
+\newcommand{\g}{\mathfrak{g}}
+\newcommand{\kk}{\mathfrak{k}}
+\newcommand{\pp}{\mathfrak{p}}
+
+% ---------- derivatives ----------
+\newcommand{\dd}{\mathrm{d}}                              % upright d
+\newcommand{\pdv}[2]{\frac{\partial #1}{\partial #2}}
+
+% ---------- theorems ----------
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+
+\title{Fourier Acceleration of the O(3) model}
+\author{Cole Barfoot}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{section 1}
+
+\noindent Previously, we have been working in the `body frame,' that is, 
+the right-derivative formalism.
+With our `conjugate momentum' matrix defined as $P = p_iT^i$, and Adjoint-invariant
+inner product $\langle A, B \rangle = \tr(A\T B)$, we were able
+to write the kinetic energy in the form
+\begin{equation}
+    T = \frac{1}{2} \sum_{x} \langle P, P \rangle 
+      = -\sum_x \tr(P_x P_x)
+      = -\sum_x \vec p_x \cdot \vec p_x.
+    \label{eq:kinetic}
+\end{equation}
+In combination with our usual expression for the potential $V$, 
+we constructed the Hamiltonian $H = T + V$ which gave equations
+of motion
+\begin{equation}
+    \dot \rho = \rho \cdot P \\
+    \dot \P = \mathcal{A}(M - M\T); \qquad M = \partial_x V_\rho \cdot \rho
+    \label{eq:plaineom}
+\end{equation}
+Working on $\SO{3}$ group manifold was valid provided that the Hamiltonian
+was invariant under local `little group' ($\SO{2}$) transformations.
+We recall that our matrix objects transform under $\SO{2}$ as $\rho \to \rho k$
+and $P \to k\T P k$ where $k \in \SO{2}$.
+For our uncoupled sites in the unaccelerated regime, this condition is fulfilled
+due to the cyclicity of the trace in \ref{eq:kinetic}.
+However, when setting up Fourier acceleration, the introduction of the kernel
+to the kinetic term couples Lattice sites and removes the $\SO{2}$ invariance.
+Hence, in the `right-derivative' formalism, there is no valid Fourier accelerated
+dynamics on the $\SO{3}$ group manifold.
+This presents an obvious obstacle to our expansion on the unaccelerated regime.
+Fortunately, it is possible to define a conjugate momentum which is, in fact,
+invariant under little group transformations and therefore FA may be possible.
+We consider a `space frame' conjugate momentum $\Omega$ such that
+\begin{equation}
+    \dot \rho = \Omega \cdot \rho \implies \Omega = \rho P \rho\T.
+    \label{eq:Omega}
+\end{equation}
+Using the transformation properties of the matrices $P$ and $\rho$ given earlier,
+we can conclude that $\Omega$ transforms under $\SO{2}$ as 
+$\Omega \to \rho k k\T P k k\T \rho\T = \Omega$ where, again, $k \in \SO{2}$.
+This is one step better than we had before! 
+$\Omega$ is itself invariant under the little group which means that any
+product of $\Omega$s, coupled sites or not, is also invariant.
+Furthermore, we can identify the components $\omega_i$ of $\Omega$ 
+(analogous to $p_i$ of $P$) from \ref{eq:Omega}
+\begin{align}
+    \Omega &= p_i (\rho T^i \rho\T) \\
+    &= \rho_{ji} p_i T^j \\
+    &= -\omega_i T^i \\
+    \implies \vec\omega &= -\rho \vec p.
+    \label{eq:omega}
+\end{align}
+Defining our new kinetic term in the same way as before and inserting 
+the Fourier kernel $K^{-1}_xy$ we obtain
+\begin{equation}
+    T = \frac{1}{2} \sum_{x,y} \langle \Omega_x, K^{-1}_{xy}\Omega_y \rangle
+    = -\sum_x \vec\omega_x \cdot K^{-1}_{xy}\vec\omega_y.
+    \label{eq:fakinetic}
+\end{equation}
+Things are looking good so far!
+The reader can check that Hamilton's equations give equations of motions for the 
+vectors $\vec\omega$ and $\vec s$ 
+\begin{align}
+    \vec s &= \vec w \times \vec s \\
+    \vec \omega &= \vec w \times \vec\omega + \beta (\vec s \times \vec\sigma).
+    \label{eq:feom}
+\end{align}
+where we have defined $\vec w = \sum_y K^{-1}_{xy} \vec\omega_y$ and $\sigma$ is the
+usual `neighbour field'.
+The reader may also check that these equations of motion conserve several key
+quantities, notably the Hamiltonian $H$, the momentum map component $J_1$, and 
+the unit length of the spins.
+In order to have an exactly solvable symplectic integration scheme, we need
+to construct it with symmetrically and with `shear' transformations, that is,
+variables change by amounts depending only on variables that are not themselves
+dependent.
+The equations of motion in \ref{eq:feom} have no closed form solution... because?? 
+Instead by splitting the kinetic energy component-wise, $T = T_1 + T_2 + T_3$ where
+$T_i = \frac{1}{2}\sum_x \omega_{x, i} w_{x, i}$, we obtain kinetic parts of the 
+equations of motion which look like
+\begin{equation}
+    \dot \vec s_x = w_{x, i} \hat e_i \times \vec s_x \\
+    \qquad \dot \vec \omega_x = w_{x, i} \hat e_i \times \vec \omega_x.
+    \label{eq:fkeom2}
+\end{equation}
+Since a rotation about the fixed $\hat e_i$ lab axis leaves the $i^{text{th}}$
+component of $\vec \omega_x$ unchanged, $w_{x, i}$ is also unchanged, and 
+hence \ref{eq:fkeom2} are valid shears.
+Noting that $\hat e_i \times \vec a$ where $\vec a$ is an arbitrary vector
+can be written instead in terms of the skew symmetric matrix $T_i$ as 
+$T_i \vec a$, integrating \ref{eq:fkeom2} directly gives
+\begin{align}
+    \vec s_x(t) 
+    &= \exp(w_{x, i} t \cdot T^i) \vec s_x(0)\\
+    &= R_i(w_{x,i}t)\vec s_x(0)
+    \label{eq:intfkeom2}
+\end{align}
+where $R_i(\theta)$ is the 3d rotation about the $i^{\text{th}}$ lab axis.
+
+\end{document}

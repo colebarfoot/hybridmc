@@ -6,8 +6,8 @@ CFLAGS   = -std=c99 -O2 $(WARN) -fcx-limited-range
 LDLIBS   = -lm
 
 BUILD = build
-PROG  = qm_hmc
-SRCS  = $(PROG).c $(wildcard src/*.c)
+PROG  = hmc
+SRCS  = main.c $(wildcard src/*.c)
 OBJS  = $(addprefix $(BUILD)/, $(notdir $(SRCS:.c=.o)))
 
 vpath %.c src

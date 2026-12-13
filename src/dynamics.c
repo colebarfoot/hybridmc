@@ -1,249 +1,41 @@
 #include "dynamics.h"
 #include "types.h"
-#include "matrix.h"
 #include "fft.h"
-#include "matrix.h"
 #include "rng.h"
 #include "analysis.h"
 #include "models.h"
-#include "obs.h"
+#include "measurements.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
 #include <string.h>
 
-// ----- typedefs -----
-static MolDyn md;
-
-static Model choose_model(ModelType model);
-static void molecular_dynamics(Mat x, double *h_i, double *h_f, Model *m);
-
-// ----- allocate memory -----
-static Hist hist_alloc(int nbins, double max, double min);
-static void hist_free(Hist *h);
-
-void run_hmc(Params pm, Mat x, Obs *o, ModelType model, const void *params)
+void run_hmc(const Model *m, void *st, int ntherm, int ntraj, Measurements *meas)
 {
-    Model m = choose_model(model);
-    m.model_params(params);
+    for (int t = 0; t < ntherm + ntraj; t++){
+        double dh;
+        
+        int acc = m->update(st, &dh);
 
-    int rows = x.rows;
-    int cols = x.cols;
+        if (m->fix && t % 100 == 0)
+            m->fix(st);
 
-    Mat xprev = mat_alloc(rows, cols);
+        if (t < ntherm) 
+            continue;
 
-    for (int step = 0; step < pm.ntherm+pm.ntraj; step++){
-        mat_cpy(xprev, x);
+        int k = t - ntherm;
+        meas->dh[k] = dh;
+        meas->acc  += acc;
 
-        double h_i, h_f;
-        molecular_dynamics(x, &h_i, &h_f, &m);
-
-        double dh = h_f - h_i;
-        double r = rand_metropolis();
-        if (exp(-dh) > r) {
-            if (step >= pm.ntherm) 
-                o->naccept++;
-        } else {
-            mat_cpy(x, xprev);
-        }
-
-        if (step >= pm.ntherm) {
-            o->dh[step-pm.ntherm] = dh;
-            m.measure(step, &x, o, pm);
-        }
+        for (int i = 0; i < m->nobs; i++)
+            meas->data[i][k] = m->obs[i].f(st);
     }
-    for (int t = 0; t <= pm.n; t++) {
-        o->g[t] /= pm.ntraj;
-        o->g2[t] /= pm.ntraj;
-    }
-    hist_norm(pm.nbins, &(o->x_hist));
 }
 
-Model choose_model(ModelType model)
+int hmc_accept(double dh)
 {
-    Model m;
-
-    switch (model) {
-        case PLAIN_QM:
-            m.traj = plain_qm_traj;
-            m.ham = plain_qm_ham;
-            m.sample = plain_qm_sample;
-            m.model_params = qm_set_params;
-            m.measure = qm_measure;
-            break;
-        case FA_QM:
-            m.traj = fa_qm_traj;
-            m.ham = fa_qm_ham;
-            m.sample = fa_qm_sample;
-            m.model_params = qm_set_params;
-            m.measure = qm_measure;
-            break;
-        case PLAIN_SPIN:
-            m.traj = plain_spin_traj;
-            m.ham = plain_spin_ham;
-            m.sample = plain_spin_sample;
-            m.model_params = spin_set_params;
-            break;
-        case FA_SPIN:
-            m.traj = fa_spin_traj;
-            m.ham = fa_spin_ham;
-            m.sample = fa_spin_sample;
-            m.model_params = spin_set_params;
-            break;
-        default:
-            fprintf(stderr, "Unknown model type: %d\n", model);
-            break;
-    }
-    return m;
-}
-
-int reversibility(Mat x, ModelType model, const void *params)
-{
-    int rows = x.rows;
-    int cols = x.cols;
-
-    double tol = 1e-12;
-
-    Model m = choose_model(model);
-    m.model_params(params);
-    
-    Mat x0 = mat_alloc(rows, cols);
-
-    mat_cpy(x0, x);
-
-    Mat p = mat_alloc(rows, cols);
-    Mat p0 = mat_alloc(rows, cols);
-
-    m.sample(p);
-    mat_cpy(p0, p);
-
-    m.traj(x, p, md);
-    
-    scalar_mat_mul(-1.0, p);
-
-    m.traj(x, p, md);
-
-    scalar_mat_mul(-1.0, p);
-
-    Mat dx = mat_alloc(rows, cols);
-    Mat dp = mat_alloc(rows, cols);
-    
-    mat_abs_diff(dx, x, x0);
-    mat_abs_diff(dp, p, p0);
-
-    double dx_avg = mat_avg(dx);
-    double dp_avg = mat_avg(dp);
-
-    printf("reversibility: "
-           "<(x-x0)> = %.3e "
-           "<(p-p0)> = %.3e\n",
-           dx_avg, dp_avg);
-
-    if (dx_avg > tol || dp_avg > tol)
-        printf("reversibility test failed\n");
-    else
-        printf("reversibility test passed\n");
-
-    mat_free(&x0);
-    mat_free(&p);
-    mat_free(&p0);
-    mat_free(&dx);
-    mat_free(&dp);
-
+    double r = rand_metropolis();
+    if (exp(-dh) > r)
+        return 1;
     return 0;
-}
-
-static void molecular_dynamics(Mat x, double *h_i, double *h_f, Model *m)
-{
-    int rows = x.rows;
-    int cols = x.cols;
-
-    Mat p = mat_alloc(rows, cols);
-    
-    m->sample(p);
-
-    // calculate initial hamiltonian
-    *h_i = m->ham(x, p);
-
-    // run integrator
-    m->traj(x, p, md);
-
-    // calculate final hamiltonian
-    *h_f = m->ham(x, p);
-
-    mat_free(&p);
-}
-
-// set molecular dynamics parameters
-void set_md(int l, double eps)
-{
-    md.l = l;
-    md.eps = eps;
-}
-
-Params set_params(int n, int ntherm, int ntraj, int nbins, double xmin, double xmax)
-{
-    Params pm;
-
-    pm.n = n;
-    pm.ntherm = ntherm;
-    pm.ntraj = ntraj;
-    pm.nbins = nbins;
-    pm.xmin = xmin;
-    pm.xmax = xmax;
-
-    return pm;
-}
-
-// ----- memory -----
-
-// allocate memory for simulaton observables
-Obs obs_alloc(Params pm)
-{
-    Obs o;
-
-    o.naccept = 0;
-
-    o.dh = malloc(pm.ntraj * (sizeof *o.dh));
-
-    o.avg_x = malloc(pm.ntraj * (sizeof *o.avg_x));
-    o.avg_xx = malloc(pm.ntraj * (sizeof *o.avg_xx));
-
-    o.g = calloc(pm.n+1, sizeof *o.g);
-    o.g2 = calloc(pm.n+1, sizeof *o.g2);
-    o.g_err = calloc(pm.n+1, sizeof *o.g_err);
-
-    o.x_hist = hist_alloc(pm.nbins, pm.xmax, pm.xmin);
-
-    return o;
-}
-
-// allocate memory for a histogram
-static Hist hist_alloc(int nbins, double max, double min)
-{
-    Hist h;
-
-    h.nhist = 0;
-    h.max = max;
-    h.min = min;
-    h.w = (max-min)/nbins;
-    h.hist = calloc(nbins, sizeof *h.hist);
-
-    return h;
-}
-
-static void hist_free(Hist *h)
-{
-    free(h->hist);
-}
-
-void obs_free(Obs *o)
-{
-    free(o->dh);
-    free(o->avg_x);
-    free(o->avg_xx);
-    free(o->g);
-    free(o->g2);
-    free(o->g_err);
-    hist_free(&(o->x_hist));
 }

@@ -3,7 +3,6 @@
 
 #include "types.h"
 #include "dynamics.h"
-#include "obs.h"
 
 // ----- typedef -----
 
@@ -17,16 +16,21 @@ typedef struct {
     double err;
 } Estimate;
 
-// ----- analysis -----
-double latt_avg(int n, cmplx *obs);
-void hist_count(int n, int nbins, double min, Hist *h, cmplx *obs);
-void hist_norm(int nbins, Hist *h);
-double tau_int(int n, cmplx *obs, int *mp);
-double covariance(int n, cmplx *obs, int a, double obs_avg);
-Estimate analyse(int n, cmplx *obs);
+// histogram data
+typedef struct {
+    long nhist;
+    double max;
+    double min;
+    double w;
+    cmplx *hist;
+} Hist;
 
-// ----- output -----
-void print_obs(int ntraj, Obs *o);
-void write_data(const char *fout, int n, int ncols, cmplx *cols[]);
+// ----- analysis -----
+double latt_avg(int n, double *x);
+void hist_count(int n, int nbins, double min, Hist *h, double *x);
+void hist_norm(int nbins, Hist *h);
+double tau_int(int n, double *x, int *mp);
+double covariance(int n, double *x, int a, double obs_avg);
+Estimate analyse(int n, double *x);
 
 #endif

@@ -1,9 +1,11 @@
 build/
 data/
 figs/
+tex/*
+!tex/*.tex
 
 *.o
 *.d
 
 .DS_store
-qm_hmc
+hmc

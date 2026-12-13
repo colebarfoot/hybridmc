@@ -21,6 +21,62 @@ static double omega2;
 static inline double D(int n, int k);
 static void calc_force(Mat force, Mat x);
 
+int reversibility(Mat x, ModelType model, const void *params)
+{
+    int rows = x.rows;
+    int cols = x.cols;
+
+    double tol = 1e-12;
+
+    Model m = choose_model(model);
+    m.model_params(params);
+    
+    Mat x0 = mat_alloc(rows, cols);
+
+    mat_cpy(x0, x);
+
+    Mat p = mat_alloc(rows, cols);
+    Mat p0 = mat_alloc(rows, cols);
+
+    m.sample(p);
+    mat_cpy(p0, p);
+
+    m.traj(x, p, md);
+    
+    scalar_mat_mul(-1.0, p);
+
+    m.traj(x, p, md);
+
+    scalar_mat_mul(-1.0, p);
+
+    Mat dx = mat_alloc(rows, cols);
+    Mat dp = mat_alloc(rows, cols);
+    
+    mat_abs_diff(dx, x, x0);
+    mat_abs_diff(dp, p, p0);
+
+    double dx_avg = mat_avg(dx);
+    double dp_avg = mat_avg(dp);
+
+    printf("reversibility: "
+           "<(x-x0)> = %.3e "
+           "<(p-p0)> = %.3e\n",
+           dx_avg, dp_avg);
+
+    if (dx_avg > tol || dp_avg > tol)
+        printf("reversibility test failed\n");
+    else
+        printf("reversibility test passed\n");
+
+    mat_free(&x0);
+    mat_free(&p);
+    mat_free(&p0);
+    mat_free(&dx);
+    mat_free(&dp);
+
+    return 0;
+}
+
 static void calc_force(Mat force, Mat x)
 {
     int n = x.cols;
@@ -185,22 +241,22 @@ void fa_qm_sample(Mat p)
     mat_free(&p_ft);
 }
 
-void qm_measure(int step, Mat *x, Obs *o, Params pm)
+void qm_measure(int step, Mat x, Obs *o, Params pm)
 {
-    o->avg_x[step-pm.ntherm] = latt_avg(pm.n, x->data);
+    o->avg_x[step-pm.ntherm] = latt_avg(pm.n, x.data);
     cmplx xx[pm.n];
     for (int j = 0; j < pm.n; j++)
-        xx[j] = x->data[j]*x->data[j];
+        xx[j] = x.data[j]*x.data[j];
     o->avg_xx[step-pm.ntherm] = latt_avg(pm.n, xx);
     for (int t = 0; t <= pm.n; t++) {
         double s = 0.0;
         for (int i = 0; i < pm.n; i++)
-            s += x->data[i] * x->data[(i+t)%pm.n];
+            s += x.data[i] * x.data[(i+t)%pm.n];
         double g = s/pm.n;
         o->g[t] += g;
         o->g2[t] += g*g;
     }
-    hist_count(pm.n, pm.nbins, pm.xmin, &(o->x_hist), x->data);
+    hist_count(pm.n, pm.nbins, pm.xmin, &(o->x_hist), x.data);
 }
 
 // ----- configure sim -----
