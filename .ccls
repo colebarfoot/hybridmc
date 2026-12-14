@@ -1,5 +1,13 @@
 gcc 
 -std=c99
-%h -x c-header
+-ISRC
 -Wall
--Wextra
+-Wextra 
+-Wshadow 
+-Wpedantic 
+-Wformat=2 
+-Wstrict-prototypes
+-Wconversion 
+-Wno-sign-conversion 
+-Werror=return-type              
+%h -x c-header

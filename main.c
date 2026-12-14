@@ -5,20 +5,19 @@
  * Description:
  **/
 
-#include "src/types.h"
-#include "src/rng.h"
-#include "src/dynamics.h"
-#include "src/fft.h"
-#include "src/analysis.h"
+#include "rng.h"
+#include "hmc.h"
+#include "stats.h"
+#include "obs.h"
+#include "io.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
-#include <string.h>
 
 #define NTHERM 1000
-#define NTRAJ (int)1e4
+#define NTRAJ 10000
 
-double mean(double *x, int n);
+static void print_stats(const char *name, Stats s);
 
 int main(void)
 {
@@ -29,34 +28,41 @@ int main(void)
     const Model *m = &plain_spin;
     
     void *st = m->init(&sp);
-    Measurements meas = meas_alloc(m, NTRAJ);
+    ObsTable run = obs_alloc(m->obs, m->nobs, st, NTRAJ);
     
     // reversibility(...);
     
-    run_hmc(m, st, NTHERM, NTRAJ, &meas);
+    run_hmc(m, st, NTHERM, NTRAJ, &run);
     
-    double dhexp = 0.0;
-    for (int t = 0; t < NTRAJ; t++)
-        dhexp += exp(-meas.dh[t]);
     
     printf("model:      %s\n", m->name);
-    printf("acceptance: %.3f\n", (double)meas.acc/NTRAJ);
-    printf("<e^{-dh}>:  %.5f\n", dhexp/NTRAJ);
-    for (int i = 0; i < meas.nobs; i++) 
-        printf("<%s>: %.4e\n", meas.name[i], mean(meas.data[i], NTRAJ));
+    printf("acceptance: %.3f\n", (double)run.acc/NTRAJ);
 
-    meas_write("data/plain_spin.dat", &meas);
+    double *dhexp = malloc(NTRAJ * (sizeof *dhexp));
+    for (int t = 0; t < NTRAJ; t++)
+        dhexp[t] = exp(-run.dh[t]);
+    print_stats("<e^{-dh}>", stats(dhexp, NTRAJ));
+    free(dhexp);
+
+    printf("\n");
+    for (int i = 0; i < run.nspec; i++) {
+        const ObsSpec *sp_i = &run.spec[i];
+        if (sp_i->ncols != 1)
+            continue;
+        print_stats(run.name[sp_i->col0],
+                stats(run.data[sp_i->col0], sp_i->nrows));
+    }
+
+    obs_write(&run, "data/o3");
     
-    meas_free(&meas);
+    obs_free(&run);
     m->free(st);
 
     return 0;
 }
 
-double mean(double *x, int n)
+static void print_stats(const char *name, Stats s)
 {
-    double sum = 0.0;
-    for (int i = 0; i < n; i++)
-        sum += x[i];
-    return sum / n;
+    printf("%-12s %12.5e ± %.2e    tau = %6.2f ± %.2f\n",
+            name, s.mean, s.err, s.tau, s.tau_err);
 }

@@ -1,16 +1,8 @@
-#include "dynamics.h"
-#include "types.h"
-#include "fft.h"
+#include "hmc.h"
 #include "rng.h"
-#include "analysis.h"
-#include "models.h"
-#include "measurements.h"
-#include <stdio.h>
-#include <stdlib.h>
 #include <math.h>
-#include <string.h>
 
-void run_hmc(const Model *m, void *st, int ntherm, int ntraj, Measurements *meas)
+void run_hmc(const Model *m, void *st, int ntherm, int ntraj, ObsTable *run)
 {
     for (int t = 0; t < ntherm + ntraj; t++){
         double dh;
@@ -24,11 +16,9 @@ void run_hmc(const Model *m, void *st, int ntherm, int ntraj, Measurements *meas
             continue;
 
         int k = t - ntherm;
-        meas->dh[k] = dh;
-        meas->acc  += acc;
-
-        for (int i = 0; i < m->nobs; i++)
-            meas->data[i][k] = m->obs[i].f(st);
+        run->dh[k] = dh;
+        run->acc  += acc;
+        obs_record(run, st, k);
     }
 }
 

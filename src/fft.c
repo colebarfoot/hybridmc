@@ -19,24 +19,10 @@ static cmplx *phase;
 static int rev_bits(int b, int nbits);
 static void index_bit_reverse(cmplx *a, int n, int m);
 
-void fft_ct(cmplx *a, int n, FFTDir dir);
-
 void phase_init(int n) {
     phase = malloc(n * sizeof *phase);
     for (int i = 0; i < n; i++) 
         phase[i] = cexp(-2.0 * M_PI * I * i / n);
-}
-
-void ctor(double *r, cmplx *c, int n)
-{
-    for (int i = 0; i < n; i++)
-        r[i] = creal(c[i]);
-}
-
-void rtoc(cmplx *c, double *r, int n)
-{
-    for (int i = 0; i < n; i++)
-        c[i] = r[i];
 }
 
 // reverse the bits of a single integer
@@ -65,7 +51,7 @@ static void index_bit_reverse(cmplx *a, int n, int m)
 }
 
 // cooley-tukey fft for lattices with dimension N = 2^m
-void fft_ct(cmplx *a, int n, FFTDir dir)
+void fft(cmplx *a, int n, FFTDir dir)
 {
     // m = log_2(N)
     int m = 0; 
@@ -101,19 +87,19 @@ void fft_ct(cmplx *a, int n, FFTDir dir)
 
 void fft1d(Mat f, FFTDir dir)
 {
-    fft_ct(f.data, f.cols, dir);
+    fft(f.data, f.cols, dir);
 }
 
 void fft2d(Mat f, FFTDir dir)
 {
     for (int i = 0; i < f.rows; i++)
-        fft_ct(&f.data[i*f.cols], f.cols, dir);
+        fft(&f.data[i*f.cols], f.cols, dir);
 
     cmplx col[f.rows];
     for (int j = 0; j < f.cols; j++) {
         for (int k = 0; k < f.rows; k++) {
             col[k] = *mat_at(f, k, j);
-        fft_ct(col, f.rows, dir);
+        fft(col, f.rows, dir);
         for (int l = 0; l < f.rows; l++)
             *mat_at(f, l, j) = col[l];
         }
@@ -131,7 +117,7 @@ int test_ft(int n)
     // 1. constant -> ft[0] = N, all others 0
     for (int i = 0; i < n; i++)
         x[i] = 1.0;
-    fft_ct(x, n, FFT_FORWARD);
+    fft(x, n, FFT_FORWARD);
     err = cabs(x[0] - (double)n);
     for (int k = 1; k < n; k++)
         err = fmax(err, cabs(x[k]));
@@ -143,7 +129,7 @@ int test_ft(int n)
     int m = 3;   // needs N > 2m so that m != N-m
     for (int i = 0; i < n; i++)
         x[i] = cos(2.0 * M_PI * m * i / n);
-    fft_ct(x, n, FFT_FORWARD);
+    fft(x, n, FFT_FORWARD);
     err = 0.0;
     for (int k = 0; k < n; k++) {
         double expect = (k == m || k == n - m) ? 0.5 * n: 0.0;
@@ -159,8 +145,8 @@ int test_ft(int n)
         x[i] = r;
     }
     memcpy(y, x, n * sizeof *x);
-    fft_ct(x, n, FFT_FORWARD);
-    fft_ct(x, n, FFT_INV);
+    fft(x, n, FFT_FORWARD);
+    fft(x, n, FFT_INV);
     err = 0.0;
     for (int i = 0; i < n; i++)
         err = fmax(err, cabs(y[i] - x[i]));
@@ -173,7 +159,7 @@ int test_ft(int n)
     sx = sk = 0.0;
     for (int i = 0; i < n; i++)
         sx += creal(x[i] * conj(x[i]));
-    fft_ct(x, n, FFT_FORWARD);
+    fft(x, n, FFT_FORWARD);
     for (int k = 0; k < n; k++)
         sk += creal(x[k] * conj(x[k]));
     err = fabs(sk - n*sx) / (n*sx);

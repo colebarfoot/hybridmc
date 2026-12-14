@@ -1,5 +1,5 @@
 #include "types.h"
-#include "dynamics.h"
+#include "hmc.h"
 #include "matrix.h"
 #include "models.h"
 #include "rng.h"
@@ -33,23 +33,40 @@ static void drift(SpinState *st);
 static void force(SpinState *st);
 static void neighbour_field(double *F, SpinState *st, int s);
 static void rodrigues(Mat R, Mat P, int s, double h);
+static void spin_reorthonormalise(void *state);
 static double ham(SpinState *st);
 static void sample(SpinState *st);
 
-static double bond_energy(void *state);
+static void bond_energy(const void *state, double *out);
 
+static void *spin_init(void *params);
+static void spin_free(void *state);
 static void neighbours(SpinState *st);
 static void cold_start(SpinState *st);
 
 // ----- lattice -----
 static inline int site(int n, int i, int j);
 static inline cmplx *el(Mat m, int s, int i, int j);
-static inline double vec_dot(double *a, double *b);
-static void vec_cross(double *c, double *a, double *b);
-static void vec_norm(double *a);
 static void set_P(Mat p, int s, double p1, double p2, double p3);
 static void get_p(Mat p, int s, double *pvec);
 static void get_s(Mat x, int s, double *svec);
+static inline double vec_dot(double *a, double *b);
+static void vec_cross(double *c, double *a, double *b);
+static void vec_norm(double *a);
+
+static const ObsDef spin_obs[] = {
+    { "energy", NULL, bond_energy },
+};
+
+const Model plain_spin = {
+    .name   = "plain_spin",
+    .init   = spin_init,
+    .free   = spin_free,
+    .update = spin_update,
+    .fix    = spin_reorthonormalise,
+    .obs    = spin_obs,
+    .nobs   = (sizeof spin_obs) / (sizeof spin_obs[0]),
+};
 
 // -------------------
 static int spin_update(void *state, double *dh)
@@ -57,15 +74,21 @@ static int spin_update(void *state, double *dh)
     SpinState *st = state;
 
     sample(st);
+
     double hi = ham(st);
+
     mat_cpy(st->x_prev, st->x);
+
     traj(st);
+
     double hf = ham(st);
 
     *dh = hf - hi;
     if (hmc_accept(*dh))
         return 1;
+
     mat_cpy(st->x, st->x_prev);
+
     return 0;
 }
 
@@ -211,7 +234,7 @@ static void sample(SpinState *st)
     }
 }
 
-void spin_reorthonormalise(void *state)
+static void spin_reorthonormalise(void *state)
 {
     SpinState *st = state;
 
@@ -244,9 +267,9 @@ void spin_reorthonormalise(void *state)
 
 // ----- analysis -----
 
-static double bond_energy(void *state)
+static void bond_energy(const void *state, double *out)
 {
-    SpinState *st = state;
+    const SpinState *st = state;
 
     int nsites = st->nsites;
 
@@ -262,7 +285,7 @@ static double bond_energy(void *state)
         e += 0.5*(vec_dot(s0, sr) + vec_dot(s0, su));
     }
 
-    return e / nsites;
+    out[0] = e / nsites;
 }
 
 // -------------
@@ -355,6 +378,20 @@ static void set_P(Mat p, int s, double p1, double p2, double p3)
     *el(p, s, 2, 2) = 0.0;
 }
 
+static void get_p(Mat p, int s, double *pvec)
+{
+    pvec[0] = creal(*el(p, s, 1, 2));
+    pvec[1] = creal(*el(p, s, 2, 0));
+    pvec[2] = creal(*el(p, s, 0, 1));
+}
+
+static void get_s(Mat x, int s, double *svec)
+{
+    svec[0] = creal(*el(x, s, 0, 0));
+    svec[1] = creal(*el(x, s, 1, 0));
+    svec[2] = creal(*el(x, s, 2, 0));
+}
+
 static inline double vec_dot(double *a, double *b)
 {
     return a[0]*b[0] + a[1]*b[1] + a[2]*b[2];
@@ -373,32 +410,3 @@ static void vec_norm(double *a)
     for (int i = 0; i < 3; i++)
         a[i] /= n;
 }
-
-static void get_p(Mat p, int s, double *pvec)
-{
-    pvec[0] = creal(*el(p, s, 1, 2));
-    pvec[1] = creal(*el(p, s, 2, 0));
-    pvec[2] = creal(*el(p, s, 0, 1));
-}
-
-static void get_s(Mat x, int s, double *svec)
-{
-    svec[0] = creal(*el(x, s, 0, 0));
-    svec[1] = creal(*el(x, s, 1, 0));
-    svec[2] = creal(*el(x, s, 2, 0));
-}
-
-// -----------
-static const ObsDef spin_obs[] = {
-    { "energy", bond_energy },
-};
-
-const Model plain_spin = {
-    .name   = "plain_spin",
-    .init   = spin_init,
-    .free   = spin_free,
-    .update = spin_update,
-    .fix    = spin_reorthonormalise,
-    .obs    = spin_obs,
-    .nobs   = (sizeof spin_obs) / (sizeof spin_obs[0]),
-};
