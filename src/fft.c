@@ -3,6 +3,10 @@
  * Date: 28-10-2026
  *
  * Description:
+ *   Radix-2 Cooley-Tukey fast Fourier transform (n a power of 2), in
+ *   place, with bit-reversal reordering and a precomputed table of phases
+ *   (phase_init). fft1d/fft2d apply it to Mat arrays, and test_ft checks
+ *   it against a direct O(n^2) DFT.
  **/
 
 #include "fft.h"
@@ -14,16 +18,16 @@
 #include <math.h>
 #include <time.h>
 
+// phase table:
+// stores Nth powers of unity for
+// lattice size N
 static cmplx *phase;
 
+// fft helpers
 static int rev_bits(int b, int nbits);
 static void index_bit_reverse(cmplx *a, int n, int m);
 
-void phase_init(int n) {
-    phase = malloc(n * sizeof *phase);
-    for (int i = 0; i < n; i++) 
-        phase[i] = cexp(-2.0 * M_PI * I * i / n);
-}
+void phase_init(int n);
 
 // reverse the bits of a single integer
 static int rev_bits(int b, int nbits)
@@ -85,11 +89,17 @@ void fft(cmplx *a, int n, FFTDir dir)
     }
 }
 
+// fft wrapper for 1d lattice
+// stored in matrix format
 void fft1d(Mat f, FFTDir dir)
 {
     fft(f.data, f.cols, dir);
 }
 
+// fft wrapper for 2d lattice
+// stored in matrix format:
+// transform rows then transform
+// columns
 void fft2d(Mat f, FFTDir dir)
 {
     for (int i = 0; i < f.rows; i++)
@@ -106,6 +116,7 @@ void fft2d(Mat f, FFTDir dir)
     }
 }
 
+// fft test function
 int test_ft(int n)
 {
     const double tol = 1e-12;
@@ -170,4 +181,12 @@ int test_ft(int n)
     printf("ft tests: %s\n", fails ? "FAILED" : "passed");
 
     return fails;
+}
+
+// initialise phase table
+void phase_init(int n) 
+{
+    phase = malloc(n * sizeof *phase);
+    for (int i = 0; i < n; i++) 
+        phase[i] = cexp(-2.0 * M_PI * I * i / n);
 }

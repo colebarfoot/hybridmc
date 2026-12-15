@@ -1,9 +1,24 @@
+/**
+ * Author: Cole Barfoot
+ * Date: 14-12-2026
+ *
+ * Description:
+ *   Statistical analysis of Monte Carlo time series: mean, variance,
+ *   normalised autocorrelation function, integrated autocorrelation time
+ *   with automatic windowing, and errors on the mean and on tau
+ *   (Madras-Sokal). 
+ *
+ *   stats() bundles stats for one series (an array of doubles).
+ **/
+
 #include "stats.h"
 #include <stdio.h>
 #include <math.h>
 
+// stats helpers
 static double autocov(const double *x, int n, int a, double xbar);
 
+// calculate scalar observable statistics
 Stats stats(const double *x, int n)
 {
     Stats st;
@@ -19,6 +34,7 @@ Stats stats(const double *x, int n)
     return st;
 }
 
+// mean of an array of doubles
 double mean(const double *x, int n)
 {
     double mean = 0.0;
@@ -28,6 +44,7 @@ double mean(const double *x, int n)
     return mean ;
 }
 
+// variance of an array of doubles
 double variance(const double *x, int n)
 {
     double xbar = mean(x, n);
@@ -39,6 +56,7 @@ double variance(const double *x, int n)
     return s/n;
 }
 
+// autocovariance helper of array of doubles
 static double autocov(const double *x, int n, int a, double xbar)
 {
     double sum = 0.0;
@@ -49,6 +67,7 @@ static double autocov(const double *x, int n, int a, double xbar)
     return sum/(n-a);
 }
 
+// autocorrelation function of an array of doubles
 void autocorr(const double *x, int n, double *rho, int len)
 {
     double xbar = mean(x, n);
@@ -59,6 +78,8 @@ void autocorr(const double *x, int n, double *rho, int len)
         rho[t] = autocov(x, n, t, xbar)/gamma0;
 }
 
+// integrated autocorrelation time of an array of 
+// doubles
 double tau_int(const double *x, int n, int *window)
 {
     double xbar = mean(x, n);
@@ -88,11 +109,14 @@ double tau_int(const double *x, int n, int *window)
     return tau;
 }
 
+// error on the mean taking integrated 
+// autocorrelation time into account
 double mean_err(double var, double tau)
 {
     return sqrt(2.0*tau*var);
 }
 
+// error on integrated autocorrelation time
 double tau_err(double tau, int window, int n)
 {
     return sqrt((4.0*window + 2.0)/n) * tau;

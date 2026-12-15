@@ -2,6 +2,17 @@
 #define MODELS_H
 
 #include "obs.h"
+#include <stddef.h>
+
+#define ARRAY_LEN(a) ((int)(sizeof (a) / sizeof (a)[0]))
+
+typedef enum { P_INT, P_DOUBLE } ParamType;
+
+typedef struct {
+    const char *name;
+    ParamType type;
+    size_t offset;
+} ParamDef;
 
 typedef struct {
     const char *name;
@@ -14,6 +25,11 @@ typedef struct {
 
     const ObsDef *obs;
     int nobs;
+
+    const ParamDef *params;
+    int nparams;
+    size_t psize;
+    const void *pdefault;
 } Model;
 
 typedef struct { 
