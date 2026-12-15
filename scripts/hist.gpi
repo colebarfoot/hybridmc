@@ -1,7 +1,0 @@
-set term pngcairo
-set xlabel "x"
-set ylabel "wavefunc"
-omega2 = 1.0
-exact(x) = sqrt(omega2/(2*pi)) * exp(-0.5*omega2*(x**2))
-plot "qm_hmc_x.dat" using (-5.0 + ($0 + 0.5)*0.1):1 with boxes title "HMC", \
-    exact(x) w lines lw 2 title "exact"
