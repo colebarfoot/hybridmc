@@ -1,13 +1,13 @@
 # hybridmc
 
 Hybrid Monte Carlo (HMC) codes in C99, written for an MPhys project at the
-University of Edinburgh (supervisor: Tony Kennedy).
+University of Edinburgh (supervisors: Brian Pendleton and Roger Horsley). 
 
 Models:
 
 | Name         | System                                              |
 |--------------|-----------------------------------------------------|
-| `plain_spin` | 2D O(3) spin model, HMC on SO(3) (Barp, Kennedy & Girolami) |
+| `plain_spin` | 2D O(3) spin model, HMC on SO(3)                    |
 | `plain_qm`   | 1D quantum harmonic oscillator, standard HMC        |
 | `fa_qm`      | 1D quantum harmonic oscillator, Fourier-accelerated HMC |
 

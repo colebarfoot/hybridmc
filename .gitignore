@@ -1,6 +1,8 @@
 build/
 data/
 figs/
+old/
+scripts/
 tex/*
 !tex/*.tex
 
