@@ -1,0 +1,4 @@
+model       plain_spin
+seed        12345
+thermalise  1000
+run         10000

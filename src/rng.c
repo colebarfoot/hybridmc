@@ -1,15 +1,24 @@
+/**
+ * Author: Cole Barfoot
+ * Date: 12-11-2026
+ *
+ * Description:
+ *   Random numbers. 
+ *
+ *   Seeds drand48, generates pairs of independent Gaussians by the 
+ *   Box-Muller method (for momentum refresh) and uniform numbers 
+ *   for the Metropolis test.
+ **/
+
 #include "rng.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
 #include <math.h>
 
-// ----- rng -----
-
-void seed_rng(void)
+void seed_rng(long seed)
 {
     // initialise rng
-    long seed = time(NULL);
     srand48(seed);
     printf("rng seed: %ld\n", seed);
 }
@@ -30,6 +39,7 @@ void box_muller(double *p, double *q)
     *q = sqrt(-2.0*log(r)) * cos(2.0*M_PI*s);
 }
 
+// generate random number for metropolis step
 double rand_metropolis(void)
 {
     return 1.0 - drand48();
