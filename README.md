@@ -1,4 +1,4 @@
-# hmc-intro
+# hybridmc
 
 Hybrid Monte Carlo (HMC) codes in C99, written for an MPhys project at the
 University of Edinburgh (supervisor: Tony Kennedy).
