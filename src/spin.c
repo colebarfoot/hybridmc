@@ -22,7 +22,6 @@
  **/
 
 #include "types.h"
-#include "hmc.h"
 #include "matrix.h"
 #include "models.h"
 #include "rng.h"

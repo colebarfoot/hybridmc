@@ -42,12 +42,3 @@ void run_hmc(const Model *m, void *st, int ntherm, int ntraj, ObsTable *run)
         obs_record(run, st, k);
     }
 }
-
-// update metropolis step 
-int hmc_accept(double dh)
-{
-    double r = rand_metropolis();
-    if (exp(-dh) > r)
-        return 1;
-    return 0;
-}

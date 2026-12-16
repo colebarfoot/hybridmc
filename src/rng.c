@@ -39,6 +39,15 @@ void box_muller(double *p, double *q)
     *q = sqrt(-2.0*log(r)) * cos(2.0*M_PI*s);
 }
 
+// update metropolis step 
+int hmc_accept(double dh)
+{
+    double r = rand_metropolis();
+    if (exp(-dh) > r)
+        return 1;
+    return 0;
+}
+
 // generate random number for metropolis step
 double rand_metropolis(void)
 {

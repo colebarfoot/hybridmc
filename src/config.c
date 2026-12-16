@@ -355,10 +355,29 @@ static int cmd_observe(Sim *sim, int argc, char **argv)
             return 1;
         }
     } else if (argc != 2) {
-        fprintf(stderr, "usage: observe NAME [every k]\n");
+        fprintf(stderr, "usage: observe NAME|all [every k]\n");
         return 1;
     }
     
+    // passing "all" as argument to observe
+    // requests that the simulation measure
+    // all scalar observables for the given model
+    if (strcmp(argv[1], "all") == 0) {
+        int nscalar = 0;
+        for (int i = 0; i < sim->m->nobs; i++)
+            if (sim->m->obs[i].ncols == NULL)
+                nscalar++;
+
+        if (sim->nreq + nscalar > MAXREQ) {
+            fprintf(stderr, "too many observables\n");
+            return 1;
+        }
+        for (int i = 0; i < sim->m->nobs; i++)
+            if (sim->m->obs[i].ncols == NULL)
+                sim->req[sim->nreq++] = (ObsReq){ &sim->m->obs[i], every };
+        return 0;
+    }
+
     // create request for memory for the observable
     sim->req[sim->nreq++] = (ObsReq){ d, every };
 
@@ -406,14 +425,8 @@ static int cmd_run(Sim *sim, int argc, char **argv)
     // init system state
     if (!sim->st) 
         sim->st = sim->m->init(sim->params);
-
-    // if no observables requested by the user
-    // then measure everything every run
-    if (sim->nreq == 0)
-        for (int i = 0; i < sim->m->nobs && i < MAXREQ; i++)
-            sim->req[sim->nreq++] = (ObsReq){ &sim->m->obs[i], 1 };
-
-    // allocated memory for observables
+    
+    // allocate memory for observables
     ObsTable tab = obs_alloc(sim->req, sim->nreq, sim->st, ntraj);
 
     // run simulation

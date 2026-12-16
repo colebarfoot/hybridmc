@@ -16,7 +16,6 @@
 
 #include "models.h"
 #include "rng.h"
-#include "hmc.h"
 #include "stats.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -90,8 +89,13 @@ static const ObsDef qm_obs[] = {
 static const QMParams qm_defaults = {
     .omega2 = 0.3,
     .nsites = 128,
+
     .h      = 0.1,
     .nsteps = 10,
+    
+    .nbins  = 100,
+    .xmin   = -5.0,
+    .xmax   = 5.0,
 };
 
 // list of parameter keywords with associated
@@ -102,6 +106,9 @@ static const ParamDef qm_params[] = {
     { "nsites", P_INT,    offsetof(QMParams, nsites) },
     { "h",      P_DOUBLE, offsetof(QMParams, h)      },
     { "nsteps", P_INT,    offsetof(QMParams, nsteps) },
+    { "nbins",  P_INT,    offsetof(QMParams, nbins)  },
+    { "xmin",   P_DOUBLE, offsetof(QMParams, xmin)   },
+    { "xmax",   P_DOUBLE, offsetof(QMParams, xmax)   },
 };
 
 /* model definition (only public signature):

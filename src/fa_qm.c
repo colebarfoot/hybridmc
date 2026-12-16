@@ -12,7 +12,6 @@
 #include "models.h"
 #include "fft.h"
 #include "rng.h"
-#include "hmc.h"
 #include "stats.h"
 #include <stdlib.h>
 #include <string.h>
