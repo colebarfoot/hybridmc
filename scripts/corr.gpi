@@ -1,0 +1,38 @@
+# corr.gpi: time-slice correlator G(t) and effective mass m_eff(t)
+#
+# usage:  gnuplot -e "file='data/spin_G.dat'" scripts/corr.gpi
+#   options (in the -e string):
+#     tmin=1000   skip measurements before this trajectory
+#     bin=10      rows per bin for the errors
+#     out='figs/corr.pdf'   write a PDF instead of opening a window
+#
+# m_eff(t) = arccosh[(G(t-1) + G(t+1)) / 2G(t)]; a plateau gives 1/xi
+# (only t <= L/2 is shown: G is symmetric about L/2 on a periodic lattice)
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+if (!exists("file")) file = 'data/spin_G.dat'
+if (!exists("tmin")) tmin = 0
+if (!exists("bin"))  bin  = 10
+
+dir = system("dirname " . ARG0)
+tab = sprintf("< awk -v tmin=%d -v bin=%d -f %s/corr.awk %s", tmin, bin, dir, file)
+
+if (exists("out")) { set terminal pdfcairo size 6in,6in; set output out }
+
+# set multiplot layout 2,1
+
+set xlabel 't'
+set ylabel 'G(t)'
+set logscale y
+set key off
+plot tab using 1:2:3 with yerrorbars pt 7 ps 0.6
+
+unset logscale y
+set ylabel 'm_{eff}(t)'
+set yrange [0:*]
+# plot tab using 1:4:5 with yerrorbars pt 7 ps 0.6
+
+# unset multiplot
+
+if (!exists("out")) { pause mouse close }

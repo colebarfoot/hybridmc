@@ -1,0 +1,20 @@
+set term pngcairo
+
+set xlabel "x"
+set ylabel "probability density"
+
+omega2 = 3.0
+N = 100
+w = sqrt(omega2)
+
+sig_cont = 1.0/(2.0*w)
+s = sqrt(1.0 + omega2/4.0)
+R = 1.0 + omega2/2.0 - w*s
+sig_latt = (1.0/(2.0*w*s)) * (1.0 + R**N)/(1.0 - R**N)
+
+gauss(x, sig) = exp(-x**2/(2.0*sig)) / sqrt(2.0*sig*pi)
+
+plot "qm_hmc_x.dat" using (-5.0 + ($0 + 0.5)*0.1):1 with boxes title "HMC", \
+    gauss(x, sig_latt) w lines lw 2 title "exact lattice", \
+    gauss(x, sig_cont) w lines lw 2 title "exact cont."
+

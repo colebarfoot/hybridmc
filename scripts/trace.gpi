@@ -1,0 +1,42 @@
+# trace.gpi: Monte Carlo history of a scalar observable, with its running
+# average, for judging thermalisation
+#
+# usage:  gnuplot -e "file='data/spin.dat'; obs='chi'" scripts/trace.gpi
+#   options (in the -e string):
+#     ntherm=1000   mark where you plan to start measuring
+#     logx=1        log time axis (shows the early approach clearly)
+#     out='figs/trace.pdf'   write a PDF instead of opening a window
+#
+# tip: run with 'thermalise 0' so the start of the run is in the file
+#
+# SPDX-License-Identifier: GPL-3.0-or-later
+
+if (!exists("file")) file = 'data/spin.dat'
+if (!exists("obs"))  obs  = 'energy'
+if (!exists("logx")) logx = 0
+
+# find the column called obs in the '# t dh ...' header
+c = system(sprintf("awk 'NR==1{for(i=2;i<=NF;i++) if($i==\"%s\"){print i-1; exit}}' %s", obs, file))
+if (c eq "") { print sprintf("%s: no column '%s'", file, obs); exit }
+c = int(c)
+
+if (exists("out")) { set terminal pdfcairo size 6in,3.5in; set output out }
+
+set xlabel 'trajectory'
+set ylabel obs
+set key top right
+if (logx) { set logscale x }
+
+if (exists("ntherm")) {
+    set arrow from ntherm, graph 0 to ntherm, graph 1 nohead dt 2 lc rgb 'gray'
+}
+
+# running average starts at ntherm, so the thermalisation phase
+# doesn't bias it
+t0 = exists("ntherm") ? ntherm : 0
+n = 0; s = 0
+plot file every 100 using ($1+1):c with points pt 7 ps 0.4 lc rgb 'black' title obs, \
+     ''   using ($1+1):($1 < t0 ? NaN : (n = n + 1, s = s + column(c), s/n)) \
+          with lines lw 2 lc rgb 'red' title 'running average'
+
+if (!exists("out")) { pause mouse close }
