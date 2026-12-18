@@ -28,7 +28,7 @@ Stats stats(const double *x, int n)
 
     int window;
     st.tau = tau_int(x, n, &window);
-    st.err = mean_err(st.var, st.tau);
+    st.err = mean_err(st.var, st.tau, n);
     st.tau_err = tau_err(st.tau, window, n);
 
     return st;
@@ -113,9 +113,9 @@ double tau_int(const double *x, int n, int *window)
 
 // error on the mean taking integrated 
 // autocorrelation time into account
-double mean_err(double var, double tau)
+double mean_err(double var, double tau, int n)
 {
-    return sqrt(2.0*tau*var);
+    return sqrt(2.0*tau*var/n);
 }
 
 // error on integrated autocorrelation time

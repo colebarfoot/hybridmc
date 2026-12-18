@@ -16,7 +16,7 @@ double variance(const double *x, int n);
 void autocorr(const double *x, int n, double *rho, int len);
 double tau_int(const double *x, int n, int *window);
 
-double mean_err(double var, double tau);
+double mean_err(double var, double tau, int n);
 double tau_err(double tau, int window, int n);
 
 #endif
