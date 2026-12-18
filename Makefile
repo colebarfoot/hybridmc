@@ -1,8 +1,12 @@
-CC       = gcc-16
+ifeq ($(shell uname -s),Darwin)
+	CC 	 = gcc-16
+else
+	CC   = gcc
+endif
 WARN     = -Wall -Wextra -Wshadow -Wpedantic -Wformat=2 -Wstrict-prototypes \
            -Wconversion -Wno-sign-conversion -Werror=return-type
-CPPFLAGS = -Isrc -MMD -MP
-CFLAGS   = -std=c99 -O2 $(WARN) -fcx-limited-range
+CPPFLAGS = -Isrc -MMD -MP -D_DEFAULT_SOURCE
+CFLAGS   = -std=c99 -O3 $(WARN) -fcx-limited-range
 LDLIBS   = -lm
 
 BUILD = build
