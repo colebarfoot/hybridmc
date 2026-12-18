@@ -1,0 +1,15 @@
+model       fa_spin
+seed        12345
+output      data/fa_spin
+
+param       accel 1
+param       beta 1.0
+param       nside 64
+param       h 0.05
+param       nsteps 20
+
+observe     all
+observe     G every 1000
+
+thermalise  1000
+run         10000

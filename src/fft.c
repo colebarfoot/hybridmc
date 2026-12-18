@@ -89,33 +89,6 @@ void fft(cmplx *a, int n, FFTDir dir)
     }
 }
 
-// fft wrapper for 1d lattice
-// stored in matrix format
-void fft1d(Mat f, FFTDir dir)
-{
-    fft(f.data, f.cols, dir);
-}
-
-// fft wrapper for 2d lattice
-// stored in matrix format:
-// transform rows then transform
-// columns
-void fft2d(Mat f, FFTDir dir)
-{
-    for (int i = 0; i < f.rows; i++)
-        fft(&f.data[i*f.cols], f.cols, dir);
-
-    cmplx col[f.rows];
-    for (int j = 0; j < f.cols; j++) {
-        for (int k = 0; k < f.rows; k++) {
-            col[k] = *mat_at(f, k, j);
-        fft(col, f.rows, dir);
-        for (int l = 0; l < f.rows; l++)
-            *mat_at(f, l, j) = col[l];
-        }
-    }
-}
-
 // fft test function
 int test_ft(int n)
 {

@@ -42,6 +42,7 @@ static const Model *models[] = {
     &plain_qm,
     &fa_qm,
     &plain_spin,
+    &fa_spin,
 };
 
 // user-provided data
@@ -339,13 +340,6 @@ static int cmd_observe(Sim *sim, int argc, char **argv)
         return 1;
     }
 
-    // match argv[1] to observable name
-    const ObsDef *d = find_obs(sim->m, argv[1]);
-    if (!d) {
-        fprintf(stderr, "%s has no observable '%s'\n", sim->m->name, argv[1]);
-        return 1;
-    }
-    
     // choose observation interval for vector 
     // observables e.g. G(t), rho(t), ... 
     int every = 1;
@@ -378,7 +372,17 @@ static int cmd_observe(Sim *sim, int argc, char **argv)
         return 0;
     }
 
+    // match argv[1] to observable name
+    const ObsDef *d = find_obs(sim->m, argv[1]);
+    if (!d) {
+        fprintf(stderr, "%s has no observable '%s'\n", sim->m->name, argv[1]);
+        return 1;
+    }
+    
     // create request for memory for the observable
+    for (int i = 0; i < sim->nreq; i++)
+        if (d == sim->req[i].def)   // skip if observable already requested
+            return 0;
     sim->req[sim->nreq++] = (ObsReq){ d, every };
 
     return 0;

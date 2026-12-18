@@ -2,7 +2,11 @@ model       plain_spin
 seed        12345
 output      data/spin
 
-observe     energy
+param       beta 1.0
+param       nside 32
+
+observe     all 
+observe     G every 1000
 
 thermalise  1000
-run         10000
+run         100000

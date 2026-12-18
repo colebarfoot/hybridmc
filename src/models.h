@@ -52,6 +52,19 @@ typedef struct {
     int nsteps; 
 } SpinParams;
 
+typedef struct {
+    double beta;
+    int nside;
+
+    double h;
+    int nsteps;
+
+    double mass2;
+
+    int accel;
+} FASpinParams;
+
+extern const Model fa_spin;
 extern const Model plain_qm;
 extern const Model fa_qm;
 extern const Model plain_spin;

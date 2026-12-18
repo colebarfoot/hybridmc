@@ -76,6 +76,10 @@ static double ham(SpinState *st);
 
 // observables
 static void bond_energy(const void *state, double *out);
+static void chi(const void *state, double *out);
+static void mom_F(const void *state, double *out);
+static int slice_ncols(const void *state);
+static void slice_corr(const void *state, double *out);
 
 // spin state functions
 static void *spin_init(void *params);
@@ -101,7 +105,10 @@ static void vec_norm(double *a);
  * note: scalar observables have NULL
  * column functions */
 static const ObsDef spin_obs[] = {
-    { "energy", NULL, bond_energy },
+    { "energy", NULL,        bond_energy },
+    { "chi",    NULL,        chi         },
+    { "F",      NULL,        mom_F       },
+    { "G",      slice_ncols, slice_corr  },
 };
 
 // default o3 parameters
@@ -437,6 +444,98 @@ static void bond_energy(const void *state, double *out)
     }
 
     out[0] = e / nsites;
+}
+
+// magnetic susceptibility estimator |M|^2 / V
+static void chi(const void *state, double *out)
+{
+    const SpinState *st = state;
+
+    double M[3] = { 0.0, 0.0, 0.0 };
+
+    for (int s = 0; s < st->nsites; s++) {
+        double v[3];
+        get_s(st->x, s, v);
+        for (int a = 0; a < 3; a++)
+            M[a] += v[a];
+    }
+
+    out[0] = vec_dot(M, M) / st->nsites;
+}
+
+// |M(p)|^2 / V at smallest nonzero momentum,
+// averaged over both lattice directions
+static void mom_F(const void *state, double *out)
+{
+    const SpinState *st = state;
+
+    int n = st->nside;
+
+    double cs[n], sn[n];
+    for (int i = 0; i < n; i++) {
+        cs[i] = cos(2.0*M_PI*i / n);
+        sn[i] = sin(2.0*M_PI*i / n);
+    }
+
+    double c1[3] = { 0.0 }, s1[3] = { 0.0 };
+    double c2[3] = { 0.0 }, s2[3] = { 0.0 };
+
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            double v[3];
+            get_s(st->x, site(n, i, j), v);
+            for (int a = 0; a < 3; a++) {
+                c1[a] += cs[i]*v[a];
+                s1[a] += sn[i]*v[a];
+                c2[a] += cs[j]*v[a];
+                s2[a] += sn[j]*v[a];
+            }
+        }
+    }
+
+    double f = vec_dot(c1, c1) + vec_dot(s1, s1)
+             + vec_dot(c2, c2) + vec_dot(s2, s2);
+
+    out[0] = f / (2.0*st->nsites);
+}
+
+// one column per time separation t = 0, ..., nside-1
+static int slice_ncols(const void *state)
+{
+    const SpinState *st = state;
+    return st->nside;
+}
+
+// time-slice two-point function
+// G(t) = (1/V) sum_j S(j).S(j+t), S(j) = sum_i s(i, j)
+//
+// note: sum over t of G(t) = chi
+static void slice_corr(const void *state, double *out)
+{
+    const SpinState *st = state;
+
+    int n = st->nside;
+
+    double S[n][3];
+    for (int j = 0; j < n; j++)
+        for (int a = 0; a < 3; a++)
+            S[j][a] = 0.0;
+
+    for (int i = 0; i < n; i++) {
+        for (int j = 0; j < n; j++) {
+            double v[3];
+            get_s(st->x, site(n, i, j), v);
+            for (int a = 0; a < 3; a++)
+                S[j][a] += v[a];
+        }
+    }
+
+    for (int t = 0; t < n; t++) {
+        double g = 0.0;
+        for (int j = 0; j < n; j++)
+            g += vec_dot(S[j], S[(j+t) % n]);
+        out[t] = g / st->nsites;
+    }
 }
 
 // spin 'state' initialise

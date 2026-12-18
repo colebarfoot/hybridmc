@@ -100,9 +100,11 @@ double tau_int(const double *x, int n, int *window)
             break;
     }
 
-    if (m == n/2)
+    if (m == n/2) {
         fprintf(stderr, "integrated autocorrelation time not converged\n");
-
+        *window = m;
+        return NAN;
+    }
 
     *window = m;
 
